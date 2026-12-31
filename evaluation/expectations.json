@@ -1,0 +1,22 @@
+{
+  "samples": [
+    {
+      "name": "buggy_python",
+      "path": "sample_repositories/buggy_python",
+      "expected_rules": [
+        {"tool": "ast", "rule_id": "PY-MUTABLE-DEFAULT", "file_path": "src/buggy.py"},
+        {"tool": "ast", "rule_id": "PY-BARE-EXCEPT", "file_path": "src/buggy.py"},
+        {"tool": "ruff", "rule_id": "F821", "file_path": "src/buggy.py"},
+        {"tool": "ruff", "rule_id": "E722", "file_path": "src/buggy.py"}
+      ]
+    },
+    {
+      "name": "security_python",
+      "path": "sample_repositories/security_python",
+      "expected_rules": [
+        {"tool": "bandit", "rule_id": "B301", "file_path": "src/unsafe.py"},
+        {"tool": "bandit", "rule_id": "B602", "file_path": "src/unsafe.py"}
+      ]
+    }
+  ]
+}
