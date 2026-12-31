@@ -14,7 +14,10 @@ FOLLOWUP_SYSTEM = """Answer the user's follow-up about this Python code review u
 def _source_context(state: Mapping[str, Any], budget: int = 35_000) -> str:
     repository = state.get("repository")
     sources = getattr(repository, "source_files", {})
-    paths = list(dict.fromkeys(item.file_path for item in state.get("verified_findings", [])))[:12]
+    local_mode = settings.llm_provider.strip().lower() == "ollama"
+    if local_mode:
+        budget = min(budget, 5_000)
+    paths = list(dict.fromkeys(item.file_path for item in state.get("verified_findings", [])))[:8 if local_mode else 12]
     blocks: list[str] = []
     used = 0
     for path in paths:
@@ -127,8 +130,15 @@ def answer_followup(question: str, state: Mapping[str, Any], history: list[dict[
     if model is None:
         return redact_sensitive_text(_deterministic_answer(question, state))
     repository = state.get("repository")
-    finding_data = [item.model_dump(mode="json") for item in state.get("verified_findings", [])]
-    context = {"repository": getattr(repository, "display_name", "unknown"), "overview": state.get("repository_overview", ""), "findings": finding_data, "source": _source_context(state), "question": question}
+    local_mode = settings.llm_provider.strip().lower() == "ollama"
+    finding_data = [item.model_dump(mode="json") for item in state.get("verified_findings", [])[:8 if local_mode else 100]]
+    if local_mode:
+        for item in finding_data:
+            item["code_snippet"] = item.get("code_snippet", "")[:300]
+            item["description"] = item.get("description", "")[:500]
+            item["why_it_is_a_problem"] = item.get("why_it_is_a_problem", "")[:500]
+            item["suggested_fix"] = item.get("suggested_fix", "")[:500]
+    context = {"repository": getattr(repository, "display_name", "unknown"), "overview": str(state.get("repository_overview", ""))[:2500 if local_mode else 12_000], "findings": finding_data, "source": _source_context(state), "question": question}
     messages: list[tuple[str, str]] = [("system", FOLLOWUP_SYSTEM)]
     for item in (history or [])[-12:]:
         role = "assistant" if item.get("role") == "assistant" else "human"

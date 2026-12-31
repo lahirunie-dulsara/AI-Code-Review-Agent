@@ -15,4 +15,5 @@ def get_chat_model(config: Settings = settings) -> ChatOpenAI | None:
         api_key = config.llm_api_key.get_secret_value() if config.llm_api_key else "not-needed"
     else:
         raise ValueError("LLM_PROVIDER must be openai, openai-compatible, or ollama.")
-    return ChatOpenAI(model=config.llm_model, base_url=base_url, api_key=api_key, temperature=0, timeout=45, max_retries=0)
+    timeout = 180 if provider == "ollama" else 60
+    return ChatOpenAI(model=config.llm_model, base_url=base_url, api_key=api_key, temperature=0, timeout=timeout, max_retries=0)

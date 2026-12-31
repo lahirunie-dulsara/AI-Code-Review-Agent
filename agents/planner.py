@@ -35,7 +35,8 @@ def plan_review(repository: RepositorySnapshot, overview: str, config: Settings 
     model = get_chat_model(config)
     if model is None:
         return fallback
-    context = {"repository": repository.display_name, "files": repository.files, "overview": overview, "available_tools": ["ast", "ruff", "bandit"], "signals": _signals(repository)}
+    local_mode = config.llm_provider.strip().lower() == "ollama"
+    context = {"repository": repository.display_name, "files": repository.files[:80] if local_mode else repository.files, "overview": overview[:2500] if local_mode else overview, "available_tools": ["ast", "ruff", "bandit"], "signals": _signals(repository)}
     last_error: Exception | None = None
     for _ in range(2):
         try:
